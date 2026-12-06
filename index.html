@@ -1542,6 +1542,7 @@ function makeHeroLayers(img,rig){
  return rigLayers;
 }
 
+const SWORD_GUARD_ANGLE=-1.27;
 function heroArt(x,y,scale,dir,p={},flash=false,withSword=true){
  const key=hero().art,img=heroOutfit(p),h=ACTOR_SIZE[key];
  ctx.save();ctx.translate(x,y);ctx.scale(dir*scale,scale);
@@ -1550,7 +1551,7 @@ function heroArt(x,y,scale,dir,p={},flash=false,withSword=true){
   ctx.restore();return;
  }
  const w=h*img.width/img.height,rig=HERO_RIGS[key],layers=makeHeroLayers(img,rig);
- const phase=p.phase||0,walk=p.walk||0,bob=p.bob||0,a=p.a??1.25;
+ const phase=p.phase||0,walk=p.walk||0,bob=p.bob||0,a=p.a??SWORD_GUARD_ANGLE;
  function paint(part){ctx.drawImage(part,-w/2,-h,w,h)}
  function stepLeg(index){
   const offset=phase+index*Math.PI,swing=Math.sin(offset)*walk,lift=Math.max(0,Math.cos(offset))*walk;
@@ -1577,14 +1578,14 @@ function trackStride(x,y,walking){
 }
 
 function heroPose(){
- const a=P.act,t=a?a.t:0,p={a:.55,lean:0,bob:0};
+ const a=P.act,t=a?a.t:0,p={a:SWORD_GUARD_ANGLE,lean:0,bob:0};
  if(!a){
   p.walk=P.z===0?P.walkMix:0;p.phase=P.walkT*.23;
   p.lean=p.walk*.7;
-  p.a+=(.12+Math.sin(p.phase)*.18)*p.walk;
+  p.a+=Math.sin(p.phase)*p.walk*.13;
   p.bob=-Math.abs(Math.sin(p.phase))*p.walk*.62+Math.sin(frame*.075)*.22*(1-p.walk);
  }
- if(P.z>0){p.lean=1.5;p.a=-.5}
+ if(P.z>0){p.lean=1.5;p.a=-1.06}
  if(a){const k=a.k,cl=v=>clamp(v,0,1);
   if(k==='atk1'){p.a=lerp(-2.3,1,ease(cl((t-2)/6)));p.lean=t>4&&t<13?2:0}
   else if(k==='atk2'){p.a=lerp(1.1,-1.9,ease(cl((t-2)/6)));p.lean=1}
@@ -2035,7 +2036,7 @@ function draw(){
  if(FLASH&&!motionPreference.matches){ctx.globalAlpha=(1-FLASH.t/FLASH.max)*.35;ctx.fillStyle=FLASH.c;ctx.fillRect(0,0,VW,VH);ctx.globalAlpha=1}
  if(state==='title'){
    shadow(VW*.29,200,24);shadow(VW*.7,200,19);shadow(VW*.82,201,12);
-   heroArt(VW*.29,199,2.65,1,{...LOOK,a:-.6,bob:Math.sin(frame*.07)});
+   heroArt(VW*.29,199,2.65,1,{...LOOK,bob:Math.sin(frame*.07)});
    actorArt('goblin',VW*.7,200,2.4,-1,{tilt:Math.sin(frame*.06)*.04});
    actorArt('slime',VW*.82,201,2.35,-1,{hue:122,squash:Math.sin(frame*.1)*.09});
   return;
