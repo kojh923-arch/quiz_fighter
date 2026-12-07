@@ -140,9 +140,11 @@ h1.logo{font-size:clamp(26px,10vh,54px);color:#ff8fb8;text-shadow:3px 3px 0 #fff
 #skillToggle[aria-expanded="true"]{background:#605186;border-color:#e6ceff}
 #skillReady{position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:#f8cc69;box-shadow:0 0 7px #f8cc69;display:none}
 #skillToggle.ult-ready #skillReady{display:block}
-#skillDock{position:absolute;right:max(9px,env(safe-area-inset-right));top:calc(max(6px,env(safe-area-inset-top)) + 50px);display:flex;gap:4px;padding:5px;border-radius:13px;background:#1e2337df;border:1px solid #aba9cf85;box-shadow:0 4px 14px #10142575;pointer-events:auto}
+#skillDock{position:absolute;right:var(--skill-right,12px);bottom:var(--skill-bottom,12px);display:flex;align-items:end;gap:4px;pointer-events:none}
 #skillDock[hidden]{display:none}
-#skillDock .bt{position:relative;width:var(--skill-size,46px);height:var(--skill-size,46px);border-radius:9px;border:1px solid #ffffff65;background:#444767;box-shadow:none}
+#ctl[data-skills-open="true"] .combat-control{display:none}
+#skillDock .bt{position:relative;width:var(--skill-size,46px);height:var(--skill-size,46px);border-radius:9px;border:1px solid #ffffff83;background:#444767eb;box-shadow:0 2px 6px #14172580}
+#skillDock #skillClose{width:44px;background:#32374dea}
 #skillDock .ic{font-size:calc(18px*var(--u))}
 #skillDock #s5{background:#6a522a;border-color:#e6bb6b}
 #skillDock #s5.ready{box-shadow:inset 0 0 9px #ffde75a0}
@@ -187,6 +189,7 @@ h1.logo{font-size:clamp(26px,10vh,54px);color:#ff8fb8;text-shadow:3px 3px 0 #fff
   <button class="bt" id="s3"><span class="ic">🌀</span><span class="lb">회오리</span><div class="cd"></div></button>
   <button class="bt" id="s4"><span class="ic">🌊</span><span class="lb">검기</span><div class="cd"></div></button>
   <button class="bt" id="s5"><span class="ic">🌟</span><span class="lb">초필살기</span><div class="cd"></div></button>
+  <button class="bt" id="skillClose" type="button" aria-label="스킬 목록 닫기"><span class="ic" aria-hidden="true">×</span><span class="lb">닫기</span></button>
   </div>
  </div>
   <div id="town" hidden><div class="town-head"><strong id="townName"></strong><span id="townInfo"></span><button class="town-button" id="townNotes" type="button" data-act="notes" data-v="all">📒 오답노트</button></div><div id="townNav" role="group" aria-label="마을 길찾기"></div><button class="town-button" id="townUse" data-act="townUse" disabled>가까이 가기</button></div>
@@ -281,34 +284,44 @@ function refitArena(previousWidth){
 }
 let joyHome={x:90,y:300},joyAct=false;
 function place(id,x,y,sz){const e=$(id);e.style.width=e.style.height=sz+'px';e.style.left=(x-sz/2)+'px';e.style.top=(y-sz/2)+'px'}
-const probeL=document.createElement('div'),probeR=document.createElement('div');
-[probeL,probeR].forEach(q=>{q.style.cssText='position:fixed;top:0;height:1px;width:0;visibility:hidden;pointer-events:none';document.body.appendChild(q)});
+const probeL=document.createElement('div'),probeR=document.createElement('div'),probeB=document.createElement('div');
+[probeL,probeR,probeB].forEach(q=>{q.style.cssText='position:fixed;top:0;height:1px;width:0;visibility:hidden;pointer-events:none';document.body.appendChild(q)});
 probeL.style.left='0';probeL.style.width='env(safe-area-inset-left,0px)';probeR.style.right='0';probeR.style.width='env(safe-area-inset-right,0px)';
-function safeIn(){return{l:probeL.getBoundingClientRect().width||0,r:probeR.getBoundingClientRect().width||0}}
+probeB.style.width='env(safe-area-inset-bottom,0px)';
+function safeIn(){return{l:probeL.getBoundingClientRect().width||0,r:probeR.getBoundingClientRect().width||0,b:probeB.getBoundingClientRect().width||0}}
 function layoutCtl(){
  document.documentElement.style.setProperty('--u',u);
  const W=innerWidth,H=innerHeight,sf=safeIn(),mn=v=>Math.max(44,v);
  const attack=Math.max(60,68*u),small=mn(47*u),gap=7;
- const right=Math.max(12,sf.r+6),base=H-12,skillSize=mn(48*u);
+ const right=Math.max(12,sf.r+6),bottom=Math.max(12,sf.b+6),base=H-bottom;
+ const skillSize=Math.min(mn(48*u),(W-right-sf.l-64)/5),dockWidth=skillSize*5+64;
  place('bAtk',W-right-attack/2,base-attack/2,attack);
  place('bJump',W-right-attack-gap-small/2,base-small/2,small);
  place('skillToggle',W-right-attack-small-2*gap-small/2,base-small/2,small);
- $('skillDock').style.setProperty('--skill-size',skillSize+'px');
- const pw=mn(46*u);
+ const dock=$('skillDock');
+ dock.style.setProperty('--skill-size',skillSize+'px');
+ dock.style.setProperty('--skill-right',right+'px');
+ dock.style.setProperty('--skill-bottom',bottom+'px');
+ const pw=mn(46*u),joyX=sf.l+Math.max(48,58*u);
+ const dockLeft=W-right-dockWidth,joyRadius=47*u;
+ const compact=dockLeft<joyX+joyRadius+6;
  if(state==='quiz'){const x=sf.l+10*u+pw/2,y0=H*.3;place('pHP',x,y0+pw/2,pw);place('pMP',x,y0+pw*1.5+8*u,pw);place('qHint',x,y0+pw*2.5+16*u,pw)}
  else{
   const wide=W>=540;
-  const x=wide?W*.37:sf.l+12+pw/2,y=wide?base-pw/2:H-attack-skillSize-pw/2-44;
+  const x=wide?Math.min(W*.37,dockLeft-16-pw*1.5):compact?W-right-6-pw*1.5:sf.l+12+pw/2;
+  const y=wide?base-pw/2:base-attack-pw/2-12;
   place('pHP',x,y,pw);place('pMP',x+pw+6,y,pw);
  }
- joyHome={x:sf.l+Math.max(48,58*u),y:H-Math.max(52,59*u)};
+ joyHome={x:joyX,y:compact?base-skillSize-6-joyRadius:base+12-Math.max(52,59*u)};
  if(!joyAct)setJoy(joyHome.x,joyHome.y);
 }
-function setSkillDock(open){
+function setSkillDock(open,focusSkill=false){
  const dock=$('skillDock'),returnFocus=!open&&dock.contains(document.activeElement);
  dock.hidden=!open;
+ $('ctl').dataset.skillsOpen=String(open);
  $('skillToggle').setAttribute('aria-expanded',String(open));
  if(returnFocus)$('skillToggle').focus();
+ else if(open&&focusSkill)$('s1').focus();
 }
 function setJoy(x,y){const j=$('joy');j.style.left=x+'px';j.style.top=y+'px'}
 addEventListener('resize',resize);
@@ -631,7 +644,8 @@ function pressSkill(i){
  z.addEventListener('pointermove',e=>{if(e.pointerId===pid){e.preventDefault();mv(e)}});
  const end=e=>{if(e.pointerId!==pid)return;pid=null;joyAct=false;joy.on=0;joy.x=joy.y=0;knob.style.transform='';setJoy(joyHome.x,joyHome.y)};
  z.addEventListener('pointerup',end);z.addEventListener('pointercancel',end);z.addEventListener('lostpointercapture',end);
- $('skillToggle').addEventListener('click',()=>setSkillDock($('skillDock').hidden));
+ $('skillToggle').addEventListener('click',e=>setSkillDock(true,e.detail===0));
+ $('skillClose').addEventListener('click',()=>setSkillDock(false));
  function btn(id,down,up){const b=$(id);
   b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');down()});
   const f=()=>{b.classList.remove('on');up&&up()};b.addEventListener('pointerup',f);b.addEventListener('pointercancel',f);b.addEventListener('lostpointercapture',f);b.addEventListener('click',e=>{if(e.detail===0)down()})}
@@ -1769,12 +1783,19 @@ function makeHeroLayers(img,rig){
   }
   paint.closePath();
  }
- function extract(coords){
+ function extract(coords,cutBelow=0){
   const piece=layer();path(piece,coords);piece.clip();piece.drawImage(img,0,0);
-  path(body,coords);body.fill();
+  body.save();
+  if(cutBelow){body.beginPath();body.rect(0,cutBelow*height,width,height);body.clip()}
+  path(body,coords);body.fill();body.restore();
   return piece.canvas;
  }
- rigLayers={arm:extract(rig.arm[4]),legs:rig.legs.map(([,coords])=>extract(coords)),body:body.canvas};
+ // Keep the upper thighs on the body so both moving legs overlap their hip sockets.
+ rigLayers={
+  arm:extract(rig.arm[4]),
+  legs:rig.legs.map(([[,hipY],coords])=>extract(coords,hipY+.075)),
+  body:body.canvas
+ };
  rigSource=img;
  return rigLayers;
 }
@@ -1793,14 +1814,16 @@ function heroArt(x,y,scale,dir,p={},flash=false,withSword=true){
  function stepLeg(index){
   const offset=phase+index*Math.PI,swing=Math.sin(offset)*walk,lift=Math.max(0,Math.cos(offset))*walk;
   const [px,py]=rig.legs[index][0],hx=(px-.5)*w,hy=(py-1)*h;
-  // Rotation tends to raise a foot. Keep the stance foot at floor height.
-  const legLength=-hy,rotation=-swing*.43,stance=legLength*(1-Math.cos(rotation));
-  ctx.save();ctx.translate(hx,hy+stance-lift*2.15);ctx.rotate(rotation);
+  const legLength=-hy;
+  const rotation=-swing*.37;
+  // Anchor at the hip and adjust only the reach toward the ground.
+  const reach=(legLength-lift*2.15-bob)/(legLength*Math.cos(rotation));
+  ctx.save();ctx.translate(hx,hy);ctx.rotate(rotation);ctx.scale(1,reach);
   ctx.translate(-hx,-hy);paint(layers.legs[index]);ctx.restore();
  }
  if(flash)ctx.filter='brightness(1.85) saturate(.6)';
- stepLeg(1);stepLeg(0);
- ctx.translate(0,bob);ctx.rotate((p.lean||0)*.023);paint(layers.body);
+ ctx.translate(0,bob);ctx.rotate((p.lean||0)*.023);
+ stepLeg(1);stepLeg(0);paint(layers.body);
  const [ex,ey,gx,gy]=rig.arm,hx=(ex-.5)*w,hy=(ey-1)*h;
  const turn=clamp((a-1.25)*.22,-.58,.42)+.46+Math.sin(phase)*walk*.15;
  ctx.translate(hx,hy);ctx.rotate(turn);ctx.translate(-hx,-hy);
@@ -2186,7 +2209,7 @@ function drawHUD(){
   if(RUN.tgt&&RUN.tgtT>0&&!RUN.tgt.d.prop){const e=RUN.tgt,tw=Math.min(120,bw-12);bar(bx,30,tw,6,e.hp/e.max,'#ffb3c6','#ff6f91');T(e.name,bx+3,33,6,'#fff')}
  }
  if(RUN.combo>=2){
-  const scale=Math.min(1.4,1+Math.max(0,RUN.comboT-100)*.04),x=$('skillDock').hidden?VW-50:VW*.39;
+  const scale=Math.min(1.4,1+Math.max(0,RUN.comboT-100)*.04),x=VW-50;
   T(String(RUN.combo),x,62,14*scale,'#ffe14a','right','#5a3a00','italic 900 ');T('Combo',x+2,64,7,'#fff','left',undefined,'italic 900 ');
  }
  LOG.forEach((l,i)=>{ctx.globalAlpha=Math.min(1,l.t/40);T(l.s,6,46+i*9,6,l.c);ctx.globalAlpha=1});
