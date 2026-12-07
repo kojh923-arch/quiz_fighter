@@ -783,26 +783,18 @@ function pUpd(){
  trackStride(oldX,oldY,!A&&P.hp>0&&P.z===0&&Math.hypot(mx,my)>.18);
  if(P.moving&&frame%14===0)dust(P.x-P.dir*4,P.y);
 }
-function heroSlash(k){
- const x=P.x,y=P.y-P.z-14,d=P.dir;
- if(k==='atk1')arc(x+d*4,y,d,22,-2.2,1,'#fff',4);
- else if(k==='atk2')arc(x+d*4,y,d,22,1.1,-1.9,'#fff',4);
- else if(k==='atk3')arc(x+d*8,y,d,28,-1.6,1.2,LOOK.glow||'#fff',6,11);
- else if(k==='s1')arc(x+d*6,y-2,d,26,1.3,-2,'#c9b3ff',6,12);
- else if(k==='jatk')arc(x+d*4,y+4,d,22,-1.8,1.4,'#fff',4);
-}
 function runAct(){
  const a=P.act,d=ACT[a.k],t=++a.t,k=a.k;
  if(k==='atk1'||k==='atk2'||k==='atk3'||k==='jatk'){
   if(k==='atk3'&&t>=6&&t<=11)P.x+=P.dir*1.6;
-  if(t===d.hitT){heroSlash(k);pHit(d)}
- }else if(k==='s1'){if(t===d.hitT){heroSlash(k);pHit(d)}}
+  if(t===d.hitT){pHit(d)}
+ }else if(k==='s1'){if(t===d.hitT){pHit(d)}}
  else if(k==='s2'){
   if(t>=4&&t<=16){P.x+=P.dir*4.6;P.inv=Math.max(P.inv,2);if(t%2){fx.push({k:'ghost',x:P.x,y:P.y,dir:P.dir,t:0,max:12});fx.push({k:'dash',x:P.x,y:P.y-3,dir:P.dir,t:0,max:14})}
    for(const e of enemies){if(e.dead||a.hit.has(e))continue;if(Math.abs(e.x-P.x)<14*e.s&&Math.abs(e.y-P.y)<15&&vzOk(e)){a.hit.add(e);hitE(e,2.3,true,P.dir*3);spark(e.x,e.y-e.z-e.d.h*e.s/2,'#bfe6ff',1);hitStop=Math.max(hitStop,3)}}}
   if(t===17)arc(P.x,P.y-14,P.dir,24,-1.2,1.2,'#bfe6ff',5);
  }
- else if(k==='s3'){if(t>=4&&t<=56&&t%7===4){ring(P.x,P.y-6,40,'#d7c6ff',10);arc(P.x,P.y-14,(t%14<7)?1:-1,26,-3,3,'#c5a8ff',4.5,10);radial(P.x,P.y,42,16,.75,1.6);sfx.swing()}}
+ else if(k==='s3'){if(t>=4&&t<=56&&t%7===4){ring(P.x,P.y-6,40,'#d7c6ff',10);radial(P.x,P.y,42,16,.75,1.6);sfx.swing()}}
  else if(k==='s4'){if(t===9){ring(P.x,P.y-6,23,'#81edff',18);proj.push({o:'p',k:'wave',x:P.x+P.dir*14,y:P.y,z:14,vx:P.dir*4.4,m:2.7,life:70,hit:new Set(),c:LOOK.glow||'#9fe1ff'})}}
  else if(k==='s5')awaken(t);
  if(t>=d.len){P.act=null;if(k==='down')P.inv=Math.max(P.inv,40)}
@@ -1211,12 +1203,12 @@ function updQuiz(){
      const k=t===12?'atk1':t===21?'atk2':t===30?'s1':'atk3';
      P.act={k,t:0,hit:new Set()};
      // A fight saved mid-combo keeps its original hit schedule.
-     if(!qa.syncSwing){heroSlash(k);nextHit(k==='atk3')}
+     if(!qa.syncSwing){nextHit(k==='atk3')}
     }
     else if(t>=56&&t<=68){P.act=null;P.x=lerp(bx,hx0,ease((t-56)/12))}
     if(P.act&&t>10){
      const a=P.act;a.t++;
-     if(qa.syncSwing&&a.t===ACT[a.k].hitT){heroSlash(a.k);nextHit(a.k==='atk3')}
+     if(qa.syncSwing&&a.t===ACT[a.k].hitT){nextHit(a.k==='atk3')}
     }
     if(t>=72)afterAnim();
    }else if(qa.style==='wave'){
@@ -1826,22 +1818,46 @@ function makeHeroLayers(img,rig,swingArm){
  return rigLayers;
 }
 
-// Time, grip x/y (in character units), blade angle, and torso turn.
+// Frame, grip x/y, blade angle, torso lean, hip shift, crouch, and forward step.
+const SWORD_GUARD_ANGLE=-1.27;
+const TWO_HAND_GUARD=[9,-21.8,SWORD_GUARD_ANGLE,0,0,0,0];
 const SWORD_SWINGS={
- atk1:[[0,9,-23,-1.27,.1],[2,5,-26,-2.02,-.8],[6,12,-20,.14,1.3],[10,10,-14,.93,1.5],[17,9,-23,-1.27,0]],
- atk2:[[0,10,-14,.95,.82],[2,7,-15,1.41,-.75],[6,12,-22,-.46,1.05],[10,8,-25,-1.82,-.15],[17,9,-23,-1.27,0]],
- atk3:[[0,8,-24,-1.65,0],[5,3,-26,-2.14,-1.35],[10,13,-19,.12,2.15],[15,10,-15,.67,1.7],[25,9,-23,-1.27,0]],
- jatk:[[0,8,-25,-1.38,-.1],[1,5,-25,-1.97,-.75],[5,11,-20,.36,1.6],[9,10,-14,1.08,1.8],[15,9,-23,-1.27,0]],
- s1:[[0,9,-22,-1.04,0],[3,8,-13,1.43,-1.1],[7,11,-21,-.54,1.45],[12,7,-26,-1.92,.2],[25,9,-23,-1.27,0]],
- s2:[[0,8,-22,-1.27,0],[4,11,-20,-.06,1],[15,13,-20,0,2],[20,11,-20,.2,1],[25,9,-23,-1.27,0]],
- s4:[[0,9,-23,-1.27,0],[5,5,-26,-2.07,-1.2],[9,12,-20,.05,1.7],[13,11,-16,.54,1.2],[23,9,-23,-1.27,0]],
- s5:[[0,8,-23,-1.27,0],[9,8,-27,-1.5,-.3],[69,8,-27,-1.5,-.3],[83,11,-21,-.12,1.1],[95,9,-23,-1.27,0]]
+ atk1:[[0,...TWO_HAND_GUARD],[2,6,-25,-1.98,-.14,-1,.25,.12],[4,8,-25,-1.16,-.06,-.3,.15,.68],[6,11.7,-20,-.12,.11,1.4,.65,1],[9,8.1,-16.3,.87,.21,2.6,1.55,1],[12,7.9,-16,.85,.15,1.8,1,1],[18,...TWO_HAND_GUARD]],
+ atk2:[[0,8.1,-16.3,.87,.18,1.5,1,.75],[2,6.4,-16.2,1.28,-.1,-.8,.75,.24],[4,9.1,-17.8,.6,0,.2,.45,.64],[6,11.4,-21.9,-.57,.14,1.65,.45,1],[9,8.2,-25.4,-1.77,.17,2,.15,1],[12,8,-24.7,-1.92,.08,1.2,.2,.86],[18,...TWO_HAND_GUARD]],
+ atk3:[[0,8,-24,-1.65,-.025,0,.18,.1],[4,4.7,-25.2,-2.3,-.19,-1.6,1.1,.14],[7,6.2,-26,-1.73,-.12,-.75,.65,.52],[10,12,-19.8,-.05,.18,2.5,1.25,1],[14,8.9,-17,.91,.27,3.4,1.85,1],[18,8.5,-17.1,.84,.18,2.2,1.2,.88],[26,...TWO_HAND_GUARD]],
+ jatk:[[0,8,-24,-1.12,0,0,0,0],[2,5.1,-25.2,-2,-.12,-.7,0,0],[5,11.2,-20,.24,.13,1.2,.2,0],[9,8.7,-15,1.06,.21,1.9,.6,0],[16,...TWO_HAND_GUARD]],
+ s1:[[0,...TWO_HAND_GUARD],[3,6.7,-15.6,1.26,-.15,-1.2,1.5,.2],[5,8.9,-16.3,.61,-.04,.2,1,.52],[7,11.4,-20.8,-.5,.12,1.4,.3,1],[11,8.5,-25.9,-1.96,.16,1.8,-.25,1],[17,8.5,-24,-1.62,.08,.9,.2,.52],[26,...TWO_HAND_GUARD]],
+ s2:[[0,...TWO_HAND_GUARD],[4,10.9,-20.2,-.12,.13,1.3,.65,.7],[15,12,-20.1,.01,.2,2.2,.75,1],[20,10.4,-20.7,-.35,.11,1.2,.6,.54],[26,...TWO_HAND_GUARD]],
+ s4:[[0,...TWO_HAND_GUARD],[4,5.9,-25.7,-2.12,-.16,-1.2,.4,.18],[7,7.2,-25.4,-1.47,-.06,-.4,.5,.53],[9,11.4,-20.2,-.08,.14,1.7,.75,1],[13,8.7,-15.9,.89,.2,2.2,1.4,1],[24,...TWO_HAND_GUARD]],
+ s5:[[0,...TWO_HAND_GUARD],[9,7.1,-26.8,-1.49,-.07,-.3,.55,.72],[69,7.1,-26.8,-1.49,-.07,-.3,.55,.72],[75,5,-26,-2.16,-.17,-1.3,1.15,.55],[83,12,-20,-.08,.19,2.4,.95,1],[87,8.9,-16.7,.86,.25,3,1.55,1],[96,...TWO_HAND_GUARD]]
 };
+const SLASH_WINDOWS={atk1:[3,10],atk2:[3,10],atk3:[7,15],jatk:[2,9],s1:[4,12],s3:[3,56],s4:[6,13],s5:[76,88]};
 function swordPose(frames,t){
+ if(t<=frames[0][0])return frames[0].slice(1);
  const end=frames.findIndex(f=>f[0]>t);
- if(end<1)return frames.at(-1).slice(1);
- const a=frames[end-1],b=frames[end],p=(t-a[0])/(b[0]-a[0]),smooth=p*p*(3-2*p);
- return a.slice(1).map((v,i)=>lerp(v,b[i+1],smooth));
+ if(end<0)return frames.at(-1).slice(1);
+ const a=frames[end-1],b=frames[end],span=b[0]-a[0],p=(t-a[0])/span;
+ const p2=p*p,p3=p2*p;
+ function tangent(i,j){
+  if(i<1||i>=frames.length-1)return 0;
+  const [l,m,r]=frames.slice(i-1,i+2);
+  const u=(m[j]-l[j])/(m[0]-l[0]),v=(r[j]-m[j])/(r[0]-m[0]);
+  return u*v>0?2*u*v/(u+v):0;
+ }
+ // Keep the momentum through contact and ease only at a reversal.
+ return a.slice(1).map((value,i)=>{
+  const j=i+1;
+  return (2*p3-3*p2+1)*value+(p3-2*p2+p)*span*tangent(end-1,j)
+   +(-2*p3+3*p2)*b[j]+(p3-p2)*span*tangent(end,j);
+ });
+}
+function spinSwordPose(t){
+ const turn=t<=53?t*.56:lerp(53*.56,10*Math.PI,ease(clamp((t-53)/7,0,1)));
+ const angle=SWORD_GUARD_ANGLE+turn,weight=clamp(Math.min(t/5,(ACT.s3.len-t)/6),0,1);
+ return [
+  lerp(9,8+Math.cos(angle)*1.7,weight),lerp(-21.8,-20+Math.sin(angle),weight),angle,
+  Math.sin(angle)*.13*weight,Math.cos(angle)*1.1*weight,.9*weight,.62*weight
+ ];
 }
 function armArmor(from,to,width,color){
  const dx=to.x-from.x,dy=to.y-from.y,len=Math.hypot(dx,dy);
@@ -1856,10 +1872,14 @@ function armArmor(from,to,width,color){
 }
 function swingArmArt(shoulder,hand,width,color,bend){
  const x=hand.x-shoulder.x,y=hand.y-shoulder.y,d=Math.max(.01,Math.hypot(x,y));
- const bow=clamp(4.5-d*.26,1.1,3.65)*bend;
- const elbow={x:shoulder.x+x*.51-y/d*bow,y:shoulder.y+y*.51+x/d*bow};
+ const span=Math.max(10.4,d+.35),upper=span*.53,lower=span*.49;
+ const along=(upper*upper-lower*lower+d*d)/(2*d);
+ const bow=Math.min(4.1,Math.sqrt(Math.max(0,upper*upper-along*along)))*bend;
+ const elbow={x:shoulder.x+x/d*along-y/d*bow,y:shoulder.y+y/d*along+x/d*bow};
+ ctx.strokeStyle=shade(color,-.42);ctx.lineWidth=width*1.6;ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(shoulder.x,shoulder.y);ctx.lineTo(elbow.x,elbow.y);ctx.lineTo(hand.x,hand.y);ctx.stroke();
  armArmor(shoulder,elbow,width,color);
- armArmor(elbow,hand,width*.82,shade(color,.08));
+ armArmor(elbow,hand,width*.75,shade(color,.09));
 }
 function gripHand(hand,angle,glove){
  ctx.save();ctx.translate(hand.x,hand.y);ctx.rotate(angle);
@@ -1868,18 +1888,47 @@ function gripHand(hand,angle,glove){
  ctx.strokeStyle=shade(glove,.52);ctx.beginPath();ctx.moveTo(-.58,-.85);ctx.quadraticCurveTo(0,-1.17,.6,-.7);ctx.stroke();
  ctx.restore();
 }
-function twoHandedSword(p,rig,swingArm,w,h,color,flash){
+function twoHandedSword(p,rig,swingArm,w,h,color,flash,paintTorso){
  const [x,y,a]=p.grip,dx=Math.cos(a),dy=Math.sin(a);
- const front={x:x+.45*dx,y:y+.45*dy},back={x:x-2.84*dx,y:y-2.84*dy};
+ const front={x:x+.35*dx,y:y+.35*dy},back={x:x-2.73*dx,y:y-2.73*dy};
  const near={x:(swingArm.shoulder[0]-.5)*w,y:(swingArm.shoulder[1]-1)*h};
- const far={x:(rig.arm[0]-.59)*w,y:-h*.705};
+ const far={x:(rig.arm[0]-.59)*w,y:-h*.709};
  const metal=p.armor||swingArm.metal,glove=p.gloves?shade(p.gloves,-.35):shade(swingArm.metal,-.51);
- swingArmArt(far,back,1.08,shade(metal,-.32),1);
- swingArmArt(near,front,1.38,metal,1);
+ swingArmArt(far,back,1.12,shade(metal,-.3),.86);
+ paintTorso();
  swordArt(x,y,a,flash?'#fff':color,true);
+ swingArmArt(near,front,1.32,metal,1);
  gripHand(back,a,shade(glove,-.12));gripHand(front,a,glove);
 }
-const SWORD_GUARD_ANGLE=-1.27;
+function slashRibbon(move,w,h,color){
+ if(!move||motionPreference.matches)return;
+ const [k,t]=move,range=SLASH_WINDOWS[k];
+ if(!range||t<range[0]+1||t>range[1]+2)return;
+ const cx=w*.16,cy=-h*.37,from=Math.max(range[0],t-3.8),to=Math.min(range[1],t);
+ if(from>=to)return;
+ const edge=14.5;
+ let last=null;
+ ctx.save();ctx.globalCompositeOperation='screen';
+ for(let i=0;i<=5;i++){
+  const age=i/5,time=lerp(from,to,age);
+  const [x,y,a,lean,shift,crouch]=k==='s3'?spinSwordPose(time):swordPose(SWORD_SWINGS[k],time);
+  const co=Math.cos(lean),si=Math.sin(lean);
+  function point(length){
+   const px=x+Math.cos(a)*length-cx,py=y+Math.sin(a)*length-cy;
+   return {x:cx+shift+px*co-py*si,y:cy+crouch+px*si+py*co};
+  }
+  const near=point(lerp(13.4,6,age)),tip=point(edge);
+  if(last){
+   ctx.globalAlpha=age*.46*(1-clamp((t-range[1])/3,0,1));
+   const blend=ctx.createLinearGradient(near.x,near.y,tip.x,tip.y);
+   blend.addColorStop(0,'#393255');blend.addColorStop(.72,color);blend.addColorStop(1,'#fff');
+   ctx.fillStyle=blend;ctx.beginPath();ctx.moveTo(last.near.x,last.near.y);ctx.lineTo(last.tip.x,last.tip.y);
+   ctx.lineTo(tip.x,tip.y);ctx.lineTo(near.x,near.y);ctx.closePath();ctx.fill();
+  }
+  last={near,tip};
+ }
+ ctx.restore();
+}
 function heroArt(x,y,scale,dir,p={},flash=false,withSword=true){
  const key=hero().art,base=ACTOR_ART[key],decoded=decodedHeroes.has(base);
  const img=decoded?heroOutfit(p):base,h=ACTOR_SIZE[key];
@@ -1890,10 +1939,22 @@ function heroArt(x,y,scale,dir,p={},flash=false,withSword=true){
  }
  const w=h*img.width/img.height,rig=HERO_RIGS[key],swingArm=SWING_ARMS[key],layers=makeHeroLayers(img,rig,swingArm);
  const phase=p.phase||0,walk=p.walk||0,bob=p.bob||0,a=p.a??SWORD_GUARD_ANGLE;
+ const cx=w*.16,cy=-h*.37,stance=p.stance,blade=p.bladeC||DEFAULT_BLADE;
  function paint(part){ctx.drawImage(part,-w/2,-h,w,h)}
  function stepLeg(index){
   const offset=phase+index*Math.PI,swing=Math.sin(offset)*walk,lift=Math.max(0,Math.cos(offset))*walk;
   const [px,py]=rig.legs[index][0],hx=(px-.5)*w,hy=(py-1)*h;
+  if(stance){
+   const {step,lean,shift,crouch}=stance,cos=Math.cos(lean),sin=Math.sin(lean);
+   const footX=(index===0?-.02:.38)*w,footY=-.38,advance=index===0?0:step*4;
+   const x=footX+advance-cx-shift,y=footY-Math.sin(step*Math.PI)*(index===0?0:1.5)-cy-crouch;
+   const targetX=cx+x*cos+y*sin-hx,targetY=cy-x*sin+y*cos-hy;
+   const originalX=footX-hx,originalY=footY-hy;
+   const rotation=Math.atan2(targetY,targetX)-Math.atan2(originalY,originalX);
+   const reach=Math.hypot(targetX,targetY)/Math.hypot(originalX,originalY);
+   ctx.save();ctx.translate(hx,hy);ctx.rotate(rotation);ctx.scale(reach,reach);
+   ctx.translate(-hx,-hy);paint(layers.legs[index]);ctx.restore();return;
+  }
   const legLength=-hy;
   const rotation=-swing*.37;
   // Anchor at the hip and adjust only the reach toward the ground.
@@ -1902,12 +1963,14 @@ function heroArt(x,y,scale,dir,p={},flash=false,withSword=true){
   ctx.translate(-hx,-hy);paint(layers.legs[index]);ctx.restore();
  }
  if(flash)ctx.filter='brightness(1.85) saturate(.6)';
- ctx.translate(0,bob);ctx.rotate((p.lean||0)*.023);
+ if(withSword)slashRibbon(p.move,w,h,blade);
+ if(stance){
+  ctx.translate(cx+stance.shift,cy+stance.crouch);
+  ctx.rotate(stance.lean);ctx.translate(-cx,-cy);
+ }else{ctx.translate(0,bob);ctx.rotate((p.lean||0)*.023)}
  stepLeg(1);stepLeg(0);
- const blade=p.bladeC||DEFAULT_BLADE;
  if(withSword&&p.grip){
-  paint(layers.swingBody);
-  twoHandedSword(p,rig,swingArm,w,h,blade,flash);
+  twoHandedSword(p,rig,swingArm,w,h,blade,flash,()=>paint(layers.swingBody));
   ctx.restore();return;
  }
  paint(layers.body);
@@ -1929,19 +1992,16 @@ function heroPose(){
  if(!a){
   p.walk=P.z===0?P.walkMix:0;p.phase=P.walkT*.23;
   p.lean=p.walk*.7;
-  p.a+=Math.sin(p.phase)*p.walk*.13;
+  p.a+=Math.sin(p.phase)*p.walk*.1;
   p.bob=-Math.abs(Math.sin(p.phase))*p.walk*.62+Math.sin(frame*.075)*.22*(1-p.walk);
- }
- if(P.z>0){p.lean=1.5;p.a=-1.06}
- if(a){
+  p.grip=[TWO_HAND_GUARD[0],TWO_HAND_GUARD[1]+Math.sin(p.phase)*p.walk*.35,p.a];
+  if(P.z>0){p.lean=1.5;p.grip=[8.2,-23,-1.13]}
+ }else{
   const k=a.k,frames=SWORD_SWINGS[k];
-  if(frames){
-   const [x,y,angle,lean]=swordPose(frames,t);
-   p.grip=[x,y,angle];p.lean=lean*2.1;
+  if(frames||k==='s3'){
+   const [x,y,angle,lean,shift,crouch,step]=frames?swordPose(frames,t):spinSwordPose(t);
+   p.grip=[x,y,angle];p.move=[k,t];p.stance={lean,shift,crouch,step:P.z>0?0:step};
    if(k==='s5')p.glowUp=1;
-   if(P.z===0){p.walk=.54*clamp(Math.min(t/3,(ACT[k].len-t)/4),0,1);p.phase=Math.PI*.53}
-  }else if(k==='s3'){
-   const angle=t*.57;p.grip=[8,-20,angle];p.lean=Math.sin(angle)*2;p.spin=1;
   }else if(k==='hurt'){p.a=1.3;p.lean=-2}
   else if(k==='down')p.down=1;
  }
@@ -1954,13 +2014,12 @@ function drawHero(x,y,z,dir,sc){
  if(P.inv>0&&P.hp>0&&!(P.act&&(P.act.k==='s5'||P.act.k==='s2'))&&frame%6<2)return;
  const flash=P.act&&P.act.k==='hurt'&&P.act.t<4;
  if(LOOK.glow||p.glowUp){ctx.save();ctx.globalAlpha=.25+.15*Math.sin(frame/6);const g=ctx.createRadialGradient(x,y-z-16*sc,2,x,y-z-16*sc,22*sc);g.addColorStop(0,p.glowUp?hero().light:LOOK.glow);g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(x-24*sc,y-z-40*sc,48*sc,48*sc);ctx.restore()}
- const d=p.spin?((Math.floor(P.act.t/4)%2)?1:-1):dir;
  const pp={...LOOK,...p};
  if(p.down){
   ctx.save();ctx.translate(x,y-z-3);ctx.rotate(-dir*Math.PI/2);
   heroArt(0,0,sc,dir,pp,flash);ctx.restore();return;
  }
- heroArt(x,y-z,sc,d,pp,flash);
+ heroArt(x,y-z,sc,dir,pp,flash);
 }
 
 function actorShadowSize(d,s){return Math.max(7,d.w*.62*s)}
